@@ -73,6 +73,7 @@ class GenerateMonthlyAttendanceReportJob implements ShouldQueue
         $totalPresent = 0;
         $totalLate = 0;
         $totalHalfDay = 0;
+        $totalEarlyCheckouts = 0;
 
         foreach ($employees as $employee) {
             $userAttendances = $attendances->where('user_id', $employee->id);
@@ -80,10 +81,12 @@ class GenerateMonthlyAttendanceReportJob implements ShouldQueue
             $lateCount = $userAttendances->where('status', AttendanceStatus::Late)->count();
             $halfDayCount = $userAttendances->where('status', AttendanceStatus::HalfDay)->count();
             $absentCount = $userAttendances->where('status', AttendanceStatus::Absent)->count();
+            $earlyCheckoutCount = $userAttendances->where('is_early_checkout', true)->count();
 
             $totalPresent += $presentCount;
             $totalLate += $lateCount;
             $totalHalfDay += $halfDayCount;
+            $totalEarlyCheckouts += $earlyCheckoutCount;
 
             $employeeStats[] = [
                 'user_id' => $employee->id,
@@ -93,6 +96,7 @@ class GenerateMonthlyAttendanceReportJob implements ShouldQueue
                 'late' => $lateCount,
                 'half_day' => $halfDayCount,
                 'absent' => $absentCount,
+                'early_checkouts' => $earlyCheckoutCount,
                 'total_recorded_days' => $userAttendances->count(),
             ];
         }
@@ -108,6 +112,7 @@ class GenerateMonthlyAttendanceReportJob implements ShouldQueue
                 'total_present_records' => $totalPresent,
                 'total_late_records' => $totalLate,
                 'total_half_day_records' => $totalHalfDay,
+                'total_early_checkout_records' => $totalEarlyCheckouts,
             ],
             'employee_breakdown' => $employeeStats,
             'generated_at' => now()->toISOString(),

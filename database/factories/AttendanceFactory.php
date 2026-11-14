@@ -29,7 +29,17 @@ class AttendanceFactory extends Factory
             'check_in_at' => now()->setTime(9, 0),
             'check_out_at' => now()->setTime(17, 0),
             'status' => AttendanceStatus::Present,
+            'is_early_checkout' => false,
+            'early_checkout_reason' => null,
             'notes' => fake()->optional()->sentence(),
         ];
+    }
+
+    public function earlyCheckout(?string $reason = 'Personal Appointment'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_early_checkout' => true,
+            'early_checkout_reason' => $reason,
+        ]);
     }
 }

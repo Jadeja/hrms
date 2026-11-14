@@ -26,7 +26,16 @@ class Attendance extends Model
         'check_in_at',
         'check_out_at',
         'status',
+        'is_early_checkout',
+        'early_checkout_reason',
         'notes',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected $appends = [
+        'total_hours',
     ];
 
     /**
@@ -39,9 +48,19 @@ class Attendance extends Model
             'check_in_at' => 'datetime',
             'check_out_at' => 'datetime',
             'status' => AttendanceStatus::class,
+            'is_early_checkout' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    public function getTotalHoursAttribute(): ?float
+    {
+        if ($this->check_in_at === null || $this->check_out_at === null) {
+            return null;
+        }
+
+        return round($this->check_in_at->diffInMinutes($this->check_out_at) / 60, 2);
     }
 
     /**

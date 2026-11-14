@@ -21,6 +21,7 @@ class Tenant extends SpatieTenant
         'name',
         'domain',
         'timezone',
+        'early_checkout_enabled',
     ];
 
     /**
@@ -29,6 +30,7 @@ class Tenant extends SpatieTenant
     protected function casts(): array
     {
         return [
+            'early_checkout_enabled' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

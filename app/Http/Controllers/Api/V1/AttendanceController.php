@@ -41,9 +41,16 @@ class AttendanceController extends Controller
     #[Post('check-out')]
     public function checkOut(Request $request, CheckOutService $service): AttendanceResource
     {
+        $request->validate([
+            'is_early_checkout' => ['sometimes', 'boolean'],
+            'early_checkout_reason' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ]);
+
         $attendance = $service->execute(
             $request->user(),
-            Carbon::now()
+            Carbon::now(),
+            $request->boolean('is_early_checkout'),
+            $request->input('early_checkout_reason')
         );
 
         return new AttendanceResource($attendance);

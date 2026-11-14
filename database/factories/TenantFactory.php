@@ -25,6 +25,14 @@ class TenantFactory extends Factory
             'name' => $name,
             'domain' => fake()->unique()->slug().'.hrms.test',
             'timezone' => 'UTC',
+            'early_checkout_enabled' => false,
         ];
+    }
+
+    public function withEarlyCheckout(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'early_checkout_enabled' => true,
+        ]);
     }
 }

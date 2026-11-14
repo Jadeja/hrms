@@ -22,6 +22,7 @@ class StoreTenantRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'domain' => ['required', 'string', 'max:255', 'unique:tenants,domain'],
             'timezone' => ['nullable', 'string', 'timezone'],
+            'early_checkout_enabled' => ['sometimes', 'boolean'],
         ];
     }
 }

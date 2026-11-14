@@ -25,6 +25,7 @@ class TenantResource extends JsonResource
                 'name' => $this->resource->name,
                 'domain' => $this->resource->domain,
                 'timezone' => $this->resource->timezone,
+                'early_checkout_enabled' => (bool) $this->resource->early_checkout_enabled,
                 'created_at' => $this->resource->created_at?->toISOString(),
                 'updated_at' => $this->resource->updated_at?->toISOString(),
             ],

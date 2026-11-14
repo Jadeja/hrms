@@ -1,34 +1,71 @@
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { Building, Calendar, CalendarDays, Clock, FileBarChart, FileText, LayoutGrid, Users, UsersRound } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+    const user = auth?.user;
+
+    const mainNavItems: NavItem[] = [
+        {
+            title: 'Dashboard',
+            url: '/dashboard',
+            icon: LayoutGrid,
+        },
+        {
+            title: 'My Team',
+            url: '/team',
+            icon: UsersRound,
+        },
+        {
+            title: 'Attendance',
+            url: '/attendance',
+            icon: Clock,
+        },
+        {
+            title: 'Leaves',
+            url: '/leaves',
+            icon: CalendarDays,
+        },
+        {
+            title: 'Documents',
+            url: '/documents',
+            icon: FileText,
+        },
+        {
+            title: 'Company Holidays',
+            url: '/holidays',
+            icon: Calendar,
+        },
+    ];
+
+    if (user?.is_hr_admin || user?.is_system_admin) {
+        mainNavItems.push(
+            {
+                title: 'Employees',
+                url: '/employees',
+                icon: Users,
+            },
+            {
+                title: 'Attendance Reports',
+                url: '/reports',
+                icon: FileBarChart,
+            },
+        );
+    }
+
+    if (user?.is_system_admin) {
+        mainNavItems.push({
+            title: 'Tenants',
+            url: '/tenants',
+            icon: Building,
+        });
+    }
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -48,7 +85,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
