@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate, formatDateRange, formatDateWithWeekday, parseDateLocal } from '@/lib/utils';
 import { type AttendanceRecord, type BreadcrumbItem, type CompanyHoliday, type LeaveBalance, type LeaveRequest, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
@@ -417,9 +418,7 @@ export default function Dashboard({
                             <CardContent>
                                 <div className="truncate text-base font-bold">{upcomingHolidays[0]?.name || 'None Upcoming'}</div>
                                 <p className="text-muted-foreground mt-1 text-xs">
-                                    {upcomingHolidays[0]
-                                        ? new Date(upcomingHolidays[0].date).toLocaleDateString([], { month: 'short', day: 'numeric' })
-                                        : 'Check back later'}
+                                    {upcomingHolidays[0] ? formatDate(upcomingHolidays[0].date) : 'Check back later'}
                                 </p>
                             </CardContent>
                         </Card>
@@ -519,7 +518,7 @@ export default function Dashboard({
                                                             <Badge variant="outline">{req.leave_type}</Badge>
                                                         </td>
                                                         <td className="text-muted-foreground px-3 py-3 text-xs whitespace-nowrap">
-                                                            {req.start_date} to {req.end_date}
+                                                            {formatDateRange(req.start_date, req.end_date)}
                                                         </td>
                                                         <td className="px-3 py-3 font-semibold">{req.days}</td>
                                                         <td className="px-3 py-3 text-right">
@@ -586,11 +585,7 @@ export default function Dashboard({
                                                 {recentAttendances.map((rec) => (
                                                     <tr key={rec.id} className="hover:bg-muted/30">
                                                         <td className="px-3 py-3 font-medium whitespace-nowrap">
-                                                            {new Date(rec.date).toLocaleDateString([], {
-                                                                month: 'short',
-                                                                day: 'numeric',
-                                                                weekday: 'short',
-                                                            })}
+                                                            {formatDateWithWeekday(rec.date)}
                                                         </td>
                                                         <td className="text-muted-foreground px-3 py-3">
                                                             {rec.check_in_at
@@ -664,8 +659,9 @@ export default function Dashboard({
                                     <p className="text-muted-foreground py-4 text-center text-sm">No upcoming holidays scheduled.</p>
                                 ) : (
                                     upcomingHolidays.map((holiday) => {
-                                        const hDate = new Date(holiday.date);
+                                        const hDate = parseDateLocal(holiday.date);
                                         const now = new Date();
+                                        now.setHours(0, 0, 0, 0);
                                         const diffDays = Math.ceil((hDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
                                         return (

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate, parseDateLocal } from '@/lib/utils';
 import { type BreadcrumbItem, type CompanyHoliday, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, Calendar, CheckCircle2, Plus, Repeat, Trash2 } from 'lucide-react';
@@ -192,7 +193,7 @@ export default function HolidaysIndex({ holidays = [], year, isHrOrAdmin }: Holi
                         </div>
                     ) : (
                         holidays.map((holiday) => {
-                            const hDate = new Date(holiday.date);
+                            const hDate = parseDateLocal(holiday.date);
                             const now = new Date();
                             now.setHours(0, 0, 0, 0);
                             const diffDays = Math.ceil((hDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
@@ -282,9 +283,7 @@ export default function HolidaysIndex({ holidays = [], year, isHrOrAdmin }: Holi
                                 <DialogTitle>Delete Company Holiday</DialogTitle>
                                 <DialogDescription>
                                     Are you sure you want to remove <strong className="text-foreground">{deletingHoliday.name}</strong> scheduled for{' '}
-                                    <strong className="text-foreground">
-                                        {new Date(deletingHoliday.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
-                                    </strong>{' '}
+                                    <strong className="text-foreground">{formatDate(deletingHoliday.date)}</strong>{' '}
                                     from the company calendar? This cannot be undone.
                                 </DialogDescription>
                             </DialogHeader>

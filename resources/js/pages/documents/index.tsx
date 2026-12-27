@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useInitials } from '@/hooks/use-initials';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate } from '@/lib/utils';
 import { type BreadcrumbItem, type EmployeeDocument, type PaginatedData, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -568,13 +569,7 @@ export default function DocumentsIndex({
                                                 </div>
                                                 <div>
                                                     <span>Uploaded:</span>{' '}
-                                                    <span className="text-foreground font-medium">
-                                                        {new Date(doc.created_at).toLocaleDateString([], {
-                                                            month: 'short',
-                                                            day: 'numeric',
-                                                            year: 'numeric',
-                                                        })}
-                                                    </span>
+                                                    <span className="text-foreground font-medium">{formatDate(doc.created_at)}</span>
                                                 </div>
                                                 <div>
                                                     <span>Status:</span>{' '}
@@ -596,7 +591,7 @@ export default function DocumentsIndex({
                                                 <div className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
                                                     <Clock className="size-3 text-amber-500" />
                                                     <span>
-                                                        Valid through: <strong className="text-foreground">{doc.expiry_date}</strong>
+                                                        Valid through: <strong className="text-foreground">{formatDate(doc.expiry_date)}</strong>
                                                     </span>
                                                 </div>
                                             )}

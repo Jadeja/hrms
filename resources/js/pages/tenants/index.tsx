@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate } from '@/lib/utils';
 import { type BreadcrumbItem, type PaginatedData, type SharedData, type TenantModel } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, Building2, CheckCircle2, Globe, Plus, Users } from 'lucide-react';
@@ -250,11 +251,7 @@ export default function TenantsIndex({ tenants }: TenantsIndexProps) {
                                                     </div>
                                                 </td>
                                                 <td className="text-muted-foreground px-4 py-3 text-xs whitespace-nowrap">
-                                                    {new Date(tenant.created_at).toLocaleDateString([], {
-                                                        month: 'short',
-                                                        day: 'numeric',
-                                                        year: 'numeric',
-                                                    })}
+                                                    {formatDate(tenant.created_at)}
                                                 </td>
                                             </tr>
                                         ))}

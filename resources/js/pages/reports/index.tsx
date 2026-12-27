@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateTime } from '@/lib/utils';
 import { type BreadcrumbItem, type MonthlyAttendanceReport, type PaginatedData, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle2, Eye, FileBarChart, Loader2, Plus, RotateCw, Sparkles } from 'lucide-react';
@@ -324,7 +325,7 @@ export default function ReportsIndex({ reports, currentMonth, currentYear }: Rep
                                     </div>
                                     <div className="flex justify-between py-1">
                                         <span className="text-muted-foreground">Completed At</span>
-                                        <span>{selectedReport.generated_at ? new Date(selectedReport.generated_at).toLocaleString() : '—'}</span>
+                                        <span>{selectedReport.generated_at ? formatDateTime(selectedReport.generated_at) : '—'}</span>
                                     </div>
                                 </div>
                             </div>

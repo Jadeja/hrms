@@ -1,13 +1,29 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useInitials } from '@/hooks/use-initials';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateRange, formatDateWithWeekday } from '@/lib/utils';
 import { type BreadcrumbItem, type PaginatedData, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Briefcase, Building2, Calendar, Clock, Crown, Mail, RotateCcw, Search, Sparkles, UserCheck, Users, UsersRound } from 'lucide-react';
+import {
+    Briefcase,
+    Building2,
+    Calendar,
+    CalendarOff,
+    Clock,
+    Crown,
+    Mail,
+    Repeat,
+    RotateCcw,
+    Search,
+    Sparkles,
+    UserCheck,
+    Users,
+    UsersRound,
+} from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -42,11 +58,41 @@ interface TeamMemberProfile {
     today_status: 'clocked_in' | 'shift_completed' | 'on_leave' | 'offline';
 }
 
+interface DepartmentLeaveDayOff {
+    id: number;
+    user_id: number;
+    user_name: string;
+    job_title: string;
+    leave_type: string;
+    start_date: string;
+    end_date: string;
+    days: number;
+    reason: string;
+}
+
+interface DepartmentHolidayDayOff {
+    id: number;
+    name: string;
+    date: string;
+    is_recurring: boolean;
+}
+
+interface DepartmentDayOffsData {
+    department: string;
+    month: string;
+    month_label: string;
+    leaves: DepartmentLeaveDayOff[];
+    holidays: DepartmentHolidayDayOff[];
+}
+
 interface TeamIndexProps {
     manager: ManagerProfile | null;
     directReports: TeamMemberProfile[];
     members: PaginatedData<TeamMemberProfile>;
     departments: string[];
+    isHrOrAdmin: boolean;
+    userDepartment: string;
+    departmentDayOffs: DepartmentDayOffsData;
     stats: {
         total_members: number;
         present_today: number;
@@ -56,32 +102,52 @@ interface TeamIndexProps {
     filters: {
         department: string;
         search?: string;
+        month?: string;
     };
 }
 
-export default function TeamIndex({ manager, directReports = [], members, departments = [], stats, filters }: TeamIndexProps) {
-    const { flash, auth } = usePage<SharedData>().props;
+export default function TeamIndex({
+    manager,
+    directReports = [],
+    members,
+    departments = [],
+    isHrOrAdmin,
+    userDepartment,
+    departmentDayOffs,
+    stats,
+    filters,
+}: TeamIndexProps) {
+    const { auth } = usePage<SharedData>().props;
     const currentUser = auth?.user;
     const getInitials = useInitials();
 
-    const [selectedDept, setSelectedDept] = useState(filters.department || 'all');
+    const [selectedDept, setSelectedDept] = useState(filters.department || (isHrOrAdmin ? 'all' : userDepartment));
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
+    const [selectedMonth, setSelectedMonth] = useState(filters.month || departmentDayOffs?.month || new Date().toISOString().slice(0, 7));
 
-    const applyFilters = (dept?: string) => {
+    const applyFilters = (dept?: string, monthOverride?: string) => {
         const d = dept !== undefined ? dept : selectedDept;
+        const m = monthOverride !== undefined ? monthOverride : selectedMonth;
         router.get(
             '/team',
             {
-                department: d !== 'all' ? d : undefined,
+                department: isHrOrAdmin && d !== 'all' ? d : undefined,
                 search: searchTerm || undefined,
+                month: m || undefined,
             },
-            { preserveState: true },
+            { preserveState: true, preserveScroll: true },
         );
     };
 
     const handleDeptChange = (dept: string) => {
         setSelectedDept(dept);
-        applyFilters(dept);
+        applyFilters(dept, selectedMonth);
+    };
+
+    const handleMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const m = e.target.value;
+        setSelectedMonth(m);
+        applyFilters(selectedDept, m);
     };
 
     const handleSearch = (e: React.FormEvent) => {
@@ -90,9 +156,10 @@ export default function TeamIndex({ manager, directReports = [], members, depart
     };
 
     const handleReset = () => {
-        setSelectedDept('all');
+        const defaultDept = isHrOrAdmin ? 'all' : userDepartment;
+        setSelectedDept(defaultDept);
         setSearchTerm('');
-        router.get('/team', {}, { preserveState: true });
+        router.get('/team', { month: selectedMonth }, { preserveState: true });
     };
 
     const renderStatusBadge = (status: string) => {
@@ -127,19 +194,27 @@ export default function TeamIndex({ manager, directReports = [], members, depart
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="My Team & Reporting Hierarchy" />
+            <Head title="My Team & Department Day-Offs" />
 
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-6">
                 {/* Header */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">My Team & Organization</h1>
+                        <h1 className="text-2xl font-bold tracking-tight">
+                            {isHrOrAdmin ? 'My Team & Organization' : `${userDepartment} Team`}
+                        </h1>
                         <p className="text-muted-foreground text-sm">
-                            View your reporting officer, direct reports, and collaborate with colleagues across departments
+                            {isHrOrAdmin
+                                ? 'View your reporting officer, direct reports, and collaborate across departments'
+                                : `View your reporting manager, ${userDepartment} teammates, and monthly department day-offs`}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className="px-3 py-1 font-medium">
+                            <Briefcase className="text-primary mr-1.5 size-3.5" />
+                            {userDepartment}
+                        </Badge>
                         <Badge variant="secondary" className="px-3 py-1 font-medium">
                             <Building2 className="text-primary mr-1.5 size-3.5" />
                             {currentUser?.tenant?.name || 'Organization'}
@@ -151,12 +226,16 @@ export default function TeamIndex({ manager, directReports = [], members, depart
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Card className="shadow-xs">
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-muted-foreground text-xs font-medium">Total Team Members</CardTitle>
+                            <CardTitle className="text-muted-foreground text-xs font-medium">
+                                {isHrOrAdmin ? 'Total Team Members' : 'Department Members'}
+                            </CardTitle>
                             <Users className="text-primary size-4" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{stats.total_members}</div>
-                            <p className="text-muted-foreground mt-1 text-[11px]">In your organization</p>
+                            <p className="text-muted-foreground mt-1 text-[11px]">
+                                {isHrOrAdmin ? 'In your organization' : `In ${userDepartment}`}
+                            </p>
                         </CardContent>
                     </Card>
 
@@ -184,12 +263,20 @@ export default function TeamIndex({ manager, directReports = [], members, depart
 
                     <Card className="shadow-xs">
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-muted-foreground text-xs font-medium">Active Departments</CardTitle>
-                            <Building2 className="size-4 text-blue-600" />
+                            <CardTitle className="text-muted-foreground text-xs font-medium">
+                                {isHrOrAdmin ? 'Active Departments' : 'Monthly Day-Offs'}
+                            </CardTitle>
+                            <CalendarOff className="size-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{stats.departments_count || departments.length}</div>
-                            <p className="text-muted-foreground mt-1 text-[11px]">Functional business units</p>
+                            <div className="text-2xl font-bold">
+                                {isHrOrAdmin
+                                    ? stats.departments_count || departments.length
+                                    : (departmentDayOffs?.leaves.length ?? 0) + (departmentDayOffs?.holidays.length ?? 0)}
+                            </div>
+                            <p className="text-muted-foreground mt-1 text-[11px]">
+                                {isHrOrAdmin ? 'Functional business units' : `Scheduled in ${departmentDayOffs?.month_label}`}
+                            </p>
                         </CardContent>
                     </Card>
                 </div>
@@ -209,7 +296,7 @@ export default function TeamIndex({ manager, directReports = [], members, depart
                                         <AvatarFallback>{getInitials(manager.name)}</AvatarFallback>
                                     </Avatar>
                                     <div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <h3 className="text-xl font-bold">{manager.name}</h3>
                                             <Badge variant="secondary" className="text-xs">
                                                 Reporting Manager
@@ -303,51 +390,180 @@ export default function TeamIndex({ manager, directReports = [], members, depart
                     </div>
                 )}
 
-                {/* Section 3: All Organization Team Members Directory */}
+                {/* Section 3: Department Monthly Day-Offs */}
+                <Card className="shadow-sm">
+                    <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <CalendarOff className="text-primary size-5" />
+                                {departmentDayOffs.department} — Monthly Day-Offs ({departmentDayOffs.month_label})
+                            </CardTitle>
+                            <CardDescription>
+                                Approved team leaves and company holidays for the {departmentDayOffs.department} department in{' '}
+                                {departmentDayOffs.month_label}
+                            </CardDescription>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="dept-dayoff-month" className="text-muted-foreground text-xs font-medium">
+                                Month:
+                            </label>
+                            <input
+                                id="dept-dayoff-month"
+                                type="month"
+                                value={selectedMonth}
+                                onChange={handleMonthChange}
+                                className="border-input bg-background rounded-md border px-3 py-1.5 text-xs font-medium shadow-xs"
+                            />
+                        </div>
+                    </CardHeader>
+                    <CardContent className="grid gap-6 md:grid-cols-2">
+                        {/* Approved Department Leaves */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                                    Approved Team Leaves ({departmentDayOffs.leaves.length})
+                                </h3>
+                            </div>
+
+                            {departmentDayOffs.leaves.length === 0 ? (
+                                <div className="bg-muted/30 text-muted-foreground rounded-xl border border-dashed p-6 text-center text-xs">
+                                    No approved leaves in {departmentDayOffs.department} for {departmentDayOffs.month_label}.
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {departmentDayOffs.leaves.map((leave) => (
+                                        <div
+                                            key={leave.id}
+                                            className="bg-card hover:bg-muted/20 flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <Avatar className="bg-amber-500/10 text-amber-700 dark:text-amber-300 size-9 text-xs font-bold">
+                                                    <AvatarFallback>{getInitials(leave.user_name)}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-sm font-semibold">{leave.user_name}</span>
+                                                        <Badge variant="outline" className="text-[10px] capitalize">
+                                                            {leave.leave_type}
+                                                        </Badge>
+                                                    </div>
+                                                    <p className="text-muted-foreground text-xs">{leave.job_title}</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="text-right">
+                                                <span className="block text-xs font-semibold whitespace-nowrap">
+                                                    {formatDateRange(leave.start_date, leave.end_date)}
+                                                </span>
+                                                <span className="text-muted-foreground text-[11px]">
+                                                    {leave.days} {leave.days === 1 ? 'day' : 'days'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Company Holidays in Month */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                                    Company Holidays ({departmentDayOffs.holidays.length})
+                                </h3>
+                            </div>
+
+                            {departmentDayOffs.holidays.length === 0 ? (
+                                <div className="bg-muted/30 text-muted-foreground rounded-xl border border-dashed p-6 text-center text-xs">
+                                    No company holidays scheduled for {departmentDayOffs.month_label}.
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {departmentDayOffs.holidays.map((holiday) => (
+                                        <div
+                                            key={holiday.id}
+                                            className="bg-card hover:bg-muted/20 flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+                                                    <Calendar className="size-4" />
+                                                </div>
+                                                <div>
+                                                    <span className="block text-sm font-semibold">{holiday.name}</span>
+                                                    <span className="text-muted-foreground text-xs">{formatDateWithWeekday(holiday.date)}</span>
+                                                </div>
+                                            </div>
+
+                                            {holiday.is_recurring && (
+                                                <Badge variant="outline" className="text-muted-foreground gap-1 text-[10px]">
+                                                    <Repeat className="size-3" />
+                                                    Annual
+                                                </Badge>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Section 4: Department Team Members Directory */}
                 <div className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h2 className="text-lg font-bold">Team Directory</h2>
-                            <p className="text-muted-foreground text-xs">Browse colleagues by department, role, or shift</p>
+                            <h2 className="text-lg font-bold">{isHrOrAdmin ? 'Team Directory' : `${userDepartment} Team Members`}</h2>
+                            <p className="text-muted-foreground text-xs">
+                                {isHrOrAdmin
+                                    ? 'Browse colleagues by department, role, or shift'
+                                    : `Colleagues in your ${userDepartment} department`}
+                            </p>
                         </div>
                     </div>
 
-                    {/* Department Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
-                        <button
-                            type="button"
-                            onClick={() => handleDeptChange('all')}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                                selectedDept === 'all'
-                                    ? 'bg-primary text-primary-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                            }`}
-                        >
-                            All Departments ({stats.total_members})
-                        </button>
-
-                        {departments.map((dept) => (
+                    {/* Department Pills (HR/System Admin only) */}
+                    {isHrOrAdmin && (
+                        <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
                             <button
-                                key={dept}
                                 type="button"
-                                onClick={() => handleDeptChange(dept)}
+                                onClick={() => handleDeptChange('all')}
                                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                                    selectedDept === dept
+                                    selectedDept === 'all'
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             >
-                                {dept}
+                                All Departments ({stats.total_members})
                             </button>
-                        ))}
-                    </div>
+
+                            {departments.map((dept) => (
+                                <button
+                                    key={dept}
+                                    type="button"
+                                    onClick={() => handleDeptChange(dept)}
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                                        selectedDept === dept
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                >
+                                    {dept}
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
                     {/* Search Toolbar */}
                     <form onSubmit={handleSearch} className="flex gap-2">
                         <div className="relative flex-1">
                             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
                             <Input
-                                placeholder="Search colleagues by name, role, or title..."
+                                placeholder={
+                                    isHrOrAdmin
+                                        ? 'Search colleagues by name, role, or title...'
+                                        : `Search ${userDepartment} colleagues by name or title...`
+                                }
                                 className="pl-9"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -366,7 +582,7 @@ export default function TeamIndex({ manager, directReports = [], members, depart
                             <CardContent className="text-muted-foreground py-12 text-center text-sm">
                                 <Users className="text-muted-foreground/60 mx-auto mb-2 size-8" />
                                 <p className="font-semibold">No team members found</p>
-                                <p className="mt-1 text-xs">Try adjusting your department filter or search keyword.</p>
+                                <p className="mt-1 text-xs">Try adjusting your search keyword.</p>
                             </CardContent>
                         </Card>
                     ) : (

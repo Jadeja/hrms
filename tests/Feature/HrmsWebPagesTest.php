@@ -411,3 +411,71 @@ test('employee clocking in twice redirects back with error instead of plain json
     $secondResponse->assertRedirect();
     $secondResponse->assertSessionHas('error', 'You have already checked in for today.');
 });
+
+test('employee only sees their own department team and monthly department day-offs', function (): void {
+    $this->hrAdmin->update(['department' => 'Human Resources']);
+    $this->systemAdmin->update(['department' => 'Executive']);
+
+    $this->employee->update([
+        'manager_id' => $this->hrAdmin->id,
+        'department' => 'Engineering',
+        'job_title' => 'Software Engineer',
+    ]);
+
+    $engColleague = User::factory()->forTenant($this->tenant)->asEmployee()->create([
+        'name' => 'Eng Teammate',
+        'department' => 'Engineering',
+        'manager_id' => $this->hrAdmin->id,
+    ]);
+
+    $salesColleague = User::factory()->forTenant($this->tenant)->asEmployee()->create([
+        'name' => 'Sales Teammate',
+        'department' => 'Sales & Marketing',
+    ]);
+
+    LeaveRequest::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $engColleague->id,
+        'leave_type' => LeaveType::Casual->value,
+        'start_date' => '2026-12-20',
+        'end_date' => '2026-12-22',
+        'days' => 3,
+        'status' => LeaveStatus::Approved->value,
+    ]);
+
+    LeaveRequest::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $salesColleague->id,
+        'leave_type' => LeaveType::Casual->value,
+        'start_date' => '2026-12-15',
+        'end_date' => '2026-12-16',
+        'days' => 2,
+        'status' => LeaveStatus::Approved->value,
+    ]);
+
+    CompanyHoliday::create([
+        'tenant_id' => $this->tenant->id,
+        'name' => 'Year End Holiday',
+        'date' => '2026-12-31',
+        'is_recurring' => false,
+    ]);
+
+    // Even if an employee passes ?department=Sales & Marketing, they are scoped to Engineering
+    $response = $this->actingAs($this->employee)
+        ->get('/team?department=Sales+%26+Marketing&month=2026-12');
+
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page
+        ->component('team/index')
+        ->where('isHrOrAdmin', false)
+        ->where('userDepartment', 'Engineering')
+        ->where('manager.name', $this->hrAdmin->name)
+        ->has('members.data', 2)
+        ->where('departmentDayOffs.department', 'Engineering')
+        ->where('departmentDayOffs.month', '2026-12')
+        ->has('departmentDayOffs.leaves', 1)
+        ->where('departmentDayOffs.leaves.0.user_name', 'Eng Teammate')
+        ->has('departmentDayOffs.holidays', 1)
+        ->where('departmentDayOffs.holidays.0.name', 'Year End Holiday')
+    );
+});

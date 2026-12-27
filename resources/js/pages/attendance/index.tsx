@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateWithWeekday } from '@/lib/utils';
 import { type AttendanceRecord, type BreadcrumbItem, type PaginatedData, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, CalendarCheck, CheckCircle2, Clock, Filter, LogIn, LogOut, RotateCcw, Timer, Users } from 'lucide-react';
@@ -729,12 +730,7 @@ export default function AttendanceIndex({
                                                             <td className="px-4 py-3 font-semibold">{rec.user?.name || `User #${rec.user_id}`}</td>
                                                         )}
                                                         <td className="text-muted-foreground px-4 py-3 whitespace-nowrap">
-                                                            {new Date(rec.date).toLocaleDateString([], {
-                                                                month: 'short',
-                                                                day: 'numeric',
-                                                                year: 'numeric',
-                                                                weekday: 'short',
-                                                            })}
+                                                            {formatDateWithWeekday(rec.date)}
                                                         </td>
                                                         <td className="px-4 py-3">
                                                             {rec.check_in_at

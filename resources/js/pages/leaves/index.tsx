@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateRange } from '@/lib/utils';
 import { type BreadcrumbItem, type LeaveBalance, type LeaveRequest, type PaginatedData, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, CalendarDays, Check, CheckCircle2, Plus, Trash2, Users, X } from 'lucide-react';
@@ -325,7 +326,7 @@ export default function LeavesIndex({ balances = [], myRequests, pendingApproval
                                                         <Badge variant="outline">{req.leave_type}</Badge>
                                                     </td>
                                                     <td className="text-muted-foreground px-4 py-3 whitespace-nowrap">
-                                                        {req.start_date} to {req.end_date}
+                                                        {formatDateRange(req.start_date, req.end_date)}
                                                     </td>
                                                     <td className="px-4 py-3 font-bold">{req.days} days</td>
                                                     <td className="text-muted-foreground max-w-xs truncate px-4 py-3 text-xs">{req.reason}</td>
@@ -396,7 +397,7 @@ export default function LeavesIndex({ balances = [], myRequests, pendingApproval
                                                 <tr key={req.id} className="hover:bg-muted/20">
                                                     <td className="px-4 py-3 font-semibold capitalize">{req.leave_type} Leave</td>
                                                     <td className="text-muted-foreground px-4 py-3 whitespace-nowrap">
-                                                        {req.start_date} to {req.end_date}
+                                                        {formatDateRange(req.start_date, req.end_date)}
                                                     </td>
                                                     <td className="px-4 py-3 font-medium">{req.days} days</td>
                                                     <td className="text-muted-foreground max-w-xs truncate px-4 py-3 text-xs">{req.reason}</td>
@@ -524,7 +525,7 @@ export default function LeavesIndex({ balances = [], myRequests, pendingApproval
                                     <strong className="text-foreground">{cancelLeaveDialogOpen.days} day(s)</strong> of{' '}
                                     <strong className="text-foreground capitalize">{cancelLeaveDialogOpen.leave_type} Leave</strong> scheduled for{' '}
                                     <strong className="text-foreground">
-                                        {cancelLeaveDialogOpen.start_date} to {cancelLeaveDialogOpen.end_date}
+                                        {formatDateRange(cancelLeaveDialogOpen.start_date, cancelLeaveDialogOpen.end_date)}
                                     </strong>
                                     ?
                                     {cancelLeaveDialogOpen.status === 'approved' && (
